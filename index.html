@@ -151,7 +151,7 @@ footer{color:var(--mut);padding:0 0 40px;font-size:16px}footer .w{padding:0 24px
  .form .core{padding:30px 32px 32px}.v{max-width:80px}.cls label>span{padding:15px 6px 13px;font-size:17px}
  .tabs{display:inline-grid}.tabs button{padding:12px 26px}
  .trip{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end}.trip .full{grid-column:1/-1}.swap{height:56px}#f2 .swap{height:60px}#f2 .trip:has(.swap:disabled){grid-template-columns:1fr 1fr}
- .bar{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.8fr)}
+ .bar{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,.8fr)}
  .sec .core{padding:40px 36px}.sec{margin-bottom:64px}h2{font-size:36px}.in table{max-width:760px}
 }
 @media (min-width:980px){
@@ -210,8 +210,8 @@ footer{color:var(--mut);padding:0 0 40px;font-size:16px}footer .w{padding:0 24px
 <div class="f"><label for="a">Trạm vào</label><select id="a" disabled></select></div>
 <button class="swap" id="sw" disabled>Đổi chiều</button>
 <div class="f"><label for="b">Trạm ra</label><select id="b" disabled></select></div></div></div>
-<div id="f1" hidden><div class="bar" style="margin:0"><div class="f"><label for="oq">Tên trạm hoặc quốc lộ</label><input type="search" id="oq" placeholder="QL1, Bến Thủy" autocomplete="off"></div>
-<div class="f"><label for="op">Tỉnh, thành (tên cũ)</label><select id="op"></select></div>
+<div id="f1" hidden><div class="bar" style="margin:0"><div class="f"><label for="op">Tỉnh, thành (tên cũ)</label><select id="op"></select></div>
+<div class="f cb"><label for="oq">Tên trạm hoặc quốc lộ</label><input type="search" id="oq" placeholder="Chọn trạm hoặc gõ tên" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="oh"><ul class="hits" id="oh" hidden></ul></div>
 <div class="f"><label for="ok">Loại vé</label><select id="ok"><option value="L">Vé lượt</option><option value="T">Vé tháng</option><option value="Q">Vé quý</option></select></div></div></div></div></section>
 <section class="shell pan" id="pan" aria-label="Kết quả"><div class="core"><div class="art" id="art" aria-hidden="true"></div><div id="res" aria-live="polite"></div></div></section>
 </div>
@@ -234,7 +234,14 @@ const TK={L:"Vé lượt",T:"Vé tháng",Q:"Vé quý"},$=i=>document.getElementB
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nf=n=>n.toLocaleString("vi-VN");
 const plain=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[đĐ]/g,"d").toLowerCase().replace(/quoc lo\s*/g,"ql").replace(/\bql[.\s]*(?=\d)/g,"ql").replace(/[^a-z0-9+]+/g," ").trim();
-const hit=(q,t)=>plain(q).split(" ").every(w=>/^ql\d+$/.test(w)?new RegExp("\\b"+w+"(?!\\d)").test(t):t.includes(w));
+// Tách từ khóa: QL1A coi như QL1; bỏ chữ thừa "trạm", "BOT", "thu phí" nếu còn từ khác.
+const tu=q=>{const s=plain(q).replace(/\bql1a\b/g,"ql1"),r=s.replace(/\b(tram|bot|thu phi)\b/g," ").trim().split(/\s+/).filter(Boolean);return r.length?r:s.split(" ")};
+const co=(w,t)=>/^ql\d+$/.test(w)?new RegExp("\\b"+w+"(?!\\d)").test(t):t.includes(w);
+const hit=(q,t)=>tu(q).every(w=>co(w,t));
+// Không trạm nào khớp đủ từ thì lấy các trạm khớp nhiều từ nhất (phải quá nửa, tính theo đầu từ).
+const gan=(q,l)=>{const T=tu(q),d=l.map(([o])=>T.filter(w=>w.length>1&&(/^ql\d/.test(w)?co(w,o.k):(" "+o.k).includes(" "+w))).length),m=Math.max(0,...d);return m*2>T.length?l.filter((_,i)=>d[i]===m):[]};
+// Số quốc lộ của các trạm mà địa chỉ trong bảng giá không ghi, chỉ dùng để tìm.
+const QLT_={"Cầu Bến Thủy I":"QL1","Cầu Bến Thủy II":"QL1","Nam Cầu Giẽ":"QL1","Hầm Cù Mông":"QL1","Hầm Đèo Cả":"QL1","Hà Nội - Bắc Giang":"QL1","Trảng Bom":"QL1","Cai Lậy - tuyến tránh":"QL1","Thái Nguyên - Chợ Mới":"QL3","Lào Cai - Sa Pa":"QL4D","Thanh Lương":"QL13","Toàn Mỹ - Đắk Nông":"QL14","Cầu Hạc Trì":"QL2","Đông Hưng":"QL10"};
 const money=v=>v===null||v===undefined?"Đang cập nhật":v===-3?"Không được đi":v===-1?"Không áp dụng":v===-2?"–":nf(v)+" đ";
 const trong='<span class="sr">Không áp dụng</span>'; // ô không áp dụng: để trống, chỉ trình đọc màn hình đọc được
 const cell=v=>`<td${v===null||v===undefined?' class="no"':v<0?' class="na"':""}>${v===-1?trong:money(v)}</td>`;
@@ -359,10 +366,16 @@ function drawX(){
 }
 let tk="L";
 let openSt=-1;
+// Lọc trạm theo từ khóa và tỉnh; cầu nối hai tỉnh thuộc cả hai; đúng nguyên tên trạm thì chỉ lấy trạm đó.
+const tinhO=o=>o.p.split(" - ");
+function locO(q,p){
+ const l0=D.o.map((o,i)=>[o,i]).filter(([o])=>!p||tinhO(o).includes(p)),d=l0.filter(([o])=>o.n===q),l1=d.length?d:plain(q)?l0.filter(([o])=>hit(q,o.k)):l0;
+ return {l1,l:l1.length?l1:gan(q,l0)};
+}
 function drawO(){
  const q=$("oq").value,p=$("op").value;
- const l=D.o.map((o,i)=>[o,i]).filter(([o])=>(!p||o.p===p)&&(!q||hit(q,o.k)));
- $("cnt").textContent=l.length?`${l.length} trạm. ${TK[tk]}. Bấm vào một trạm để xem đủ các loại vé.`+(l.some(([o])=>!o.t[0][1][tk])?" Dấu “–” là chưa có dữ liệu loại vé này.":""):"Không tìm thấy trạm phù hợp. Hãy thử tên khác hoặc chọn tất cả tỉnh, thành.";
+ const {l1,l}=locO(q,p);
+ $("cnt").textContent=l.length?(l1.length?"":"Không có trạm khớp hết từ khóa, đây là kết quả gần đúng. ")+`${l.length} trạm. ${TK[tk]}. Bấm vào một trạm để xem đủ các loại vé.`+(l.some(([o])=>!o.t[0][1][tk])?" Dấu “–” là chưa có dữ liệu loại vé này.":""):"Không tìm thấy trạm phù hợp. Hãy thử tên khác hoặc chọn tất cả tỉnh, thành.";
  $("hd").innerHTML=head("Trạm");
  $("list").innerHTML=l.map(([o,i])=>`<details class="st" data-i="${i}"${i===openSt?" open":""}><summary class="row"><span class="nm">${esc(o.n)}<small>${esc([o.a,o.p].filter(Boolean).join(", "))}</small></span>${cells(o.c||C5,o.t[0][1][tk])}<span class="chev"></span></summary><div class="in">${i===openSt?body(o):""}</div></details>`).join("");
 }
@@ -387,13 +400,13 @@ function save(){
 function load(){
  const p=location.hash.slice(1).split("/");
  if(p[0]==="cao-toc"){R=D.r.findIndex(r=>slug(r.n)===p[1]);const f=x=>R<0||!x?-1:D.r[R].s.findIndex(s=>slug(s)===x);A=f(p[2]);B=f(p[3]);if(A<0||B>=0&&!D.r[R].p[pk(A,B)])B=-1;setTab(0)}
- else if(p[0]==="tram"){openSt=p[1]?D.o.findIndex(o=>slug(o.n)===p[1]):-1;setTab(1)}
+ else if(p[0]==="tram"){openSt=p[1]?D.o.findIndex(o=>slug(o.n)===p[1]):-1;if(openSt>=0)$("oq").value=$("op").value="";setTab(1)}
  else if(LT&&p[0]==="lien-tuyen"){XY=[1,2].map(i=>{const z=p[i]||"",m=z.split("~"),g=z.includes(".")?m[m.length-1].split("."):[],o={p:P.findIndex(q=>slug(q[0])===m[0])},r=D.r.findIndex(q=>slug(q.n)===g[0]),s=r<0?-1:D.r[r].s.findIndex(q=>slug(q)===g[1]);if(s>=0)o.s=[r,s];return o.p>=0||o.s?o:null});how=p[3]==="quoc-lo"?1:0;setTab(2)}
  else setTab(LT?2:0);
 }
-D.r.forEach(r=>r.k=plain(r.n));D.o.forEach(o=>o.k=plain(o.n+" "+o.a+" "+o.p));
+D.r.forEach(r=>r.k=plain(r.n));D.o.forEach(o=>o.k=plain(o.n+" "+o.a+" "+o.p+" "+(QLT_[o.n]||"")));
 $("r").innerHTML='<option value="">Chọn tuyến</option>'+RG.map(([v,l])=>`<optgroup label="${l}">${D.r.map((r,i)=>r.v===v?`<option value="${i}">${esc(r.n)}</option>`:"").join("")}</optgroup>`).join("");
-$("op").innerHTML='<option value="">Tất cả</option>'+[...new Set(D.o.map(o=>o.p))].sort((a,b)=>a.localeCompare(b,"vi")).map(p=>`<option>${esc(p)}</option>`).join("");
+$("op").innerHTML='<option value="">Tất cả</option>'+[...new Set(D.o.flatMap(tinhO))].sort((a,b)=>a.localeCompare(b,"vi")).map(p=>`<option value="${esc(p)}">${esc(p)} (${locO("",p).l.length} trạm)</option>`).join("");
 $("eff").textContent=Date.now()<Date.parse("2027-01-01T00:00:00+07:00")?"Giá mới áp dụng từ 0h ngày 01/01/2027. Trước thời điểm này, trạm vẫn thu theo giá cũ.":"Giá áp dụng từ 01/01/2027.";
 load();drawK();drawR();drawO();
 $("cls").onchange=e=>{k=+e.target.value;try{localStorage.setItem("loaixe",k)}catch(x){}$("clsd").textContent=CL[k-1][1];art();drawR();drawO()};
@@ -405,7 +418,19 @@ $("ex").onclick=e=>{const t=e.target.closest("button");if(!t)return;const d=t.da
  if(d.r){R=+d.r;A=B=-1}else if(d.a){A=+d.a;B=-1}else B=+d.b;
  drawR();save();(d.b?$("pan"):$("f0")).scrollIntoView({block:d.b?"start":"center"})};
 $("ok").onchange=e=>{tk=e.target.value;drawO()};
-$("oq").oninput=$("op").onchange=()=>{openSt=-1;drawO();panel()};
+const dongO=()=>{$("oh").hidden=true;$("oq").setAttribute("aria-expanded",false)};
+function goiO(){
+ const q=$("oq").value,p=$("op").value,{l1,l}=locO(D.o.some(o=>o.n===q)?"":q,p);
+ $("oh").innerHTML=l.length?(l1.length?"":'<li class="gr">Kết quả gần đúng</li>')+l.map(([o,i])=>`<li><button type="button" data-o="${i}">${esc(o.n)}<small>${esc([o.a,o.p].filter(Boolean).join(", "))}</small></button></li>`).join(""):"<li><p>Không tìm thấy trạm phù hợp"+(p?" ở "+esc(p):"")+".</p></li>";
+ $("oh").hidden=false;$("oh").scrollTop=0;$("oq").setAttribute("aria-expanded",true);
+}
+const veO=()=>{openSt=-1;drawO();panel();save()};
+$("oq").oninput=()=>{veO();goiO()};$("oq").onfocus=$("oq").onclick=goiO;
+$("op").onchange=()=>{$("oq").value="";dongO();veO()};
+$("oh").onclick=e=>{const b=e.target.closest("[data-o]");if(!b)return;openSt=+b.dataset.o;$("oq").value=D.o[openSt].n;dongO();b.blur();drawO();panel();save()};
+$("oq").parentNode.onkeydown=e=>{const B=[...$("oh").querySelectorAll("button")],n=B.indexOf(e.target);if(e.key==="Escape"){if(n>=0)$("oq").focus();dongO()}else if(e.key==="Enter"&&n<0&&!$("oh").hidden&&B[0]&&$("oq").value){e.preventDefault();B[0].click();$("oq").blur()}else if(/^Arrow(Up|Down)$/.test(e.key)){e.preventDefault();if($("oh").hidden)goiO();const m=$("oh").querySelectorAll("button")[n+(e.key==="ArrowDown"?1:-1)];m?m.focus():n===0&&$("oq").focus()}};
+document.addEventListener("pointerdown",e=>{if(!$("oq").parentNode.contains(e.target))dongO()});
+$("oq").parentNode.addEventListener("focusout",e=>{if(e.relatedTarget&&!$("oq").parentNode.contains(e.relatedTarget))dongO()});
 $("list").addEventListener("toggle",e=>{const d=e.target;if(!d.matches(".st"))return;const i=+d.dataset.i;
  if(d.open){const n=d.querySelector(".in");if(!n.innerHTML)n.innerHTML=body(D.o[i]);openSt=i;panel();save()}else if(openSt===i){openSt=-1;panel();save()}},true);
 if(!LT){const t=$("t2"),p=t.parentNode;t.remove();if(getComputedStyle(p).display==="grid")p.style.gridTemplateColumns="1fr 1fr"}
@@ -443,8 +468,9 @@ function find(){
  const q=$("q").value;if(!plain(q)){hide();return}
  H=[];
  D.r.forEach((r,i)=>{if(hit(q,r.k))H.push([r.n,"Tuyến cao tốc",()=>{R=i;A=B=-1;setTab(0)}])});
- D.o.forEach((o,i)=>{if(hit(q,o.k))H.push([o.n,"Trạm trên quốc lộ, cầu, hầm"+(o.p?", "+o.p:""),()=>{setTab(1);$("oq").value="";$("op").value="";openSt=i}])});
+ const O1=D.o.map((o,i)=>[o,i]),O2=O1.filter(([o])=>hit(q,o.k)),them=l=>l.forEach(([o,i])=>{H.push([o.n,"Trạm trên quốc lộ, cầu, hầm"+(o.p?", "+o.p:""),()=>{setTab(1);$("oq").value="";$("op").value="";openSt=i}])});them(O2);
  D.r.forEach((r,i)=>r.s.forEach((s,j)=>{if(hit(q,plain(s)))H.push([s,"Trạm vào, ra cao tốc "+r.n,()=>{R=i;A=j;B=-1;setTab(0)}])}));
+ if(!H.length)them(gan(q,O1));
  $("hits").innerHTML=H.length?H.slice(0,40).map((h,i)=>`<li><button data-h="${i}">${esc(h[0])}<small>${esc(h[1])}</small></button></li>`).join(""):"<li><p>Không tìm thấy. Hãy thử tên trạm hoặc số quốc lộ, ví dụ QL1.</p></li>";
  $("hits").hidden=false;$("q").setAttribute("aria-expanded",true);
 }
