@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" viewBox="0 0 360 360">
+  <!-- Generator: Adobe Illustrator 30.0.0, SVG Export Plug-In . SVG Version: 2.1.1 Build 123)  -->
+  <defs>
+    <style>
+      .st0 {
+        fill: url(#linear-gradient);
+      }
+
+      .st1 {
+        fill: #fff;
+      }
+
+      .st2 {
+        fill: #0bb260;
+      }
+    </style>
+    <linearGradient id="linear-gradient" x1="42.3" y1="0" x2="42.3" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset=".5" stop-color="#fff"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <symbol id="Mark_-_White" viewBox="0 0 56.1 48">
+      <g>
+        <path class="st0" d="M28.4,48h10.1v-29c0-5.5,3.8-9.4,9.3-9.4h8.3V0h-8.3c-11.3,0-19.4,8-19.4,19.3v28.7Z"/>
+        <polygon class="st1" points="26.9 48 38.6 48 12.1 0 0 0 26.9 48"/>
+      </g>
+    </symbol>
+  </defs>
+  <rect class="st2" x="0" y="0" width="360" height="360"/>
+  <use width="56.1" height="48" transform="translate(95.8 108) scale(3)" xlink:href="#Mark_-_White"/>
+</svg>
