@@ -236,7 +236,8 @@ const nf=n=>n.toLocaleString("vi-VN");
 const plain=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[đĐ]/g,"d").toLowerCase().replace(/quoc lo\s*/g,"ql").replace(/\bql[.\s]*(?=\d)/g,"ql").replace(/[^a-z0-9+]+/g," ").trim();
 const hit=(q,t)=>plain(q).split(" ").every(w=>/^ql\d+$/.test(w)?new RegExp("\\b"+w+"(?!\\d)").test(t):t.includes(w));
 const money=v=>v===null||v===undefined?"Đang cập nhật":v===-3?"Không được đi":v===-1?"Không áp dụng":v===-2?"–":nf(v)+" đ";
-const cell=v=>`<td${v===null||v===undefined?' class="no"':v<0?' class="na"':""}>${money(v)}</td>`;
+const trong='<span class="sr">Không áp dụng</span>'; // ô không áp dụng: để trống, chỉ trình đọc màn hình đọc được
+const cell=v=>`<td${v===null||v===undefined?' class="no"':v<0?' class="na"':""}>${v===-1?trong:money(v)}</td>`;
 let k=1,R=-1,A=-1,B=-1,tab=0;
 try{k=+localStorage.getItem("loaixe")||1}catch(e){}
 if(!(k>=1&&k<=5))k=1;
@@ -272,7 +273,7 @@ function drawR(){
 const head=n=>`<span>${n}</span>`+C5.map(c=>`<span${mine(c)?' class="me"':""}><svg class="v"><use href="#v${c}"/></svg>Loại ${c}</span>`).join("");
 function cells(c,L){
  return C5.map(m=>{const z=c.map((x,i)=>[x,L?L[i]:-2]).filter(y=>y[0].split(".")[0]===m);
-  return `<span class="c${+m===k?" me":""}">${z.map(([x,v])=>`<i${v===null||v===undefined?' class="no-t"':v<0?' class="na"':""}><span class="sr">Loại ${x}: </span>${money(v)}${z.length>1?` <small>(${x})</small>`:""}</i>`).join("")}</span>`}).join("");
+  return `<span class="c${+m===k?" me":""}">${z.map(([x,v])=>`<i${v===null||v===undefined?' class="no-t"':v<0?' class="na"':""}><span class="sr">Loại ${x}: </span>${v===-1?trong:money(v)+(z.length>1?` <small>(${x})</small>`:"")}</i>`).join("")}</span>`}).join("");
 }
 const SL=`<svg class="sl" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="100" height="10.200" fill="url(#s0)"/><rect x="0" y="10" width="100" height="10.200" fill="url(#s1)"/><rect x="0" y="20" width="100" height="10.200" fill="url(#s2)"/><rect x="0" y="30" width="100" height="10.200" fill="url(#s3)"/><rect x="0" y="40" width="100" height="10.200" fill="url(#s4)"/><rect x="0" y="50" width="100" height="10.200" fill="url(#s5)"/></svg>`;
 function art(){$("art").innerHTML=SL+`<svg class="v"><use href="#v${k}"/></svg>`}
